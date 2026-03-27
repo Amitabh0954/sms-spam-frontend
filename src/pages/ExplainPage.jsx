@@ -1,12 +1,12 @@
 import { useState } from 'react'
-import { Brain, Shield, Search, AlertOctagon } from 'lucide-react'
+import { Brain, Shield, AlertOctagon } from 'lucide-react'
 import { api } from '../lib/api'
 import ModelSelector from '../components/ModelSelector'
 import ExplainCard from '../components/ExplainCard'
 
 const TABS = [
-  { id: 'explain',  label: 'Explain',       icon: Brain,        desc: 'Explain a prediction' },
-  { id: 'evasion',  label: 'Evasion Check',  icon: Shield,       desc: 'Detect spam evasion tactics' },
+  { id: 'explain', label: 'Explain', icon: Brain },
+  { id: 'evasion', label: 'Evasion Check', icon: Shield },
 ]
 
 export default function ExplainPage() {
@@ -25,12 +25,9 @@ export default function ExplainPage() {
     setError(null)
     setResult(null)
     try {
-      let res
-      if (tab === 'explain') {
-        res = await api.explain(text.trim(), label, parseFloat(probability), model)
-      } else {
-        res = await api.rewriteCheck(text.trim())
-      }
+      const res = tab === 'explain'
+        ? await api.explain(text.trim(), label, parseFloat(probability), model)
+        : await api.rewriteCheck(text.trim())
       setResult(res)
     } catch (e) {
       setError(e.message)
@@ -42,35 +39,35 @@ export default function ExplainPage() {
   return (
     <div className="space-y-8">
       <div>
-        <p className="text-xs font-mono text-accent uppercase tracking-widest mb-1">AI Intelligence</p>
-        <h1 className="font-display text-3xl font-bold text-text">Explainability</h1>
-        <p className="text-text-dim text-sm mt-1">Powered by Groq · LLaMA 3.3 70B</p>
+        <p className="page-kicker mb-1 text-xs font-mono uppercase tracking-widest">AI Intelligence</p>
+        <h1 className="page-title font-display text-3xl">Explainability</h1>
+        <p className="page-subtitle mt-2 text-sm">Powered by Groq · LLaMA 3.3 70B</p>
       </div>
 
-      {/* Tabs */}
       <div className="flex gap-2">
-        {TABS.map(t => (
+        {TABS.map(tabItem => (
           <button
-            key={t.id}
-            onClick={() => { setTab(t.id); setResult(null); setError(null) }}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-lg border text-sm transition-all ${
-              tab === t.id
-                ? 'bg-accent/10 border-accent/30 text-accent'
-                : 'border-border text-text-dim hover:text-text hover:border-border'
+            key={tabItem.id}
+            onClick={() => {
+              setTab(tabItem.id)
+              setResult(null)
+              setError(null)
+            }}
+            className={`flex items-center gap-2 rounded-lg border px-4 py-2.5 text-sm transition-all ${
+              tab === tabItem.id ? 'soft-button-active' : 'soft-button'
             }`}
           >
-            <t.icon size={14} />
-            {t.label}
+            <tabItem.icon size={14} />
+            {tabItem.label}
           </button>
         ))}
       </div>
 
-      {/* Input card */}
-      <div className="card space-y-4">
+      <div className="card card-surface space-y-4">
         <div>
           <label className="label">Message</label>
           <textarea
-            className="textarea"
+            className="textarea field-surface"
             rows={4}
             placeholder={
               tab === 'explain'
@@ -90,21 +87,19 @@ export default function ExplainPage() {
             </div>
             <div>
               <label className="label">Predicted Label</label>
-              <select
-                className="input"
-                value={label}
-                onChange={e => setLabel(e.target.value)}
-              >
+              <select className="input field-surface" value={label} onChange={e => setLabel(e.target.value)}>
                 <option value="spam">Spam</option>
                 <option value="ham">Ham</option>
               </select>
             </div>
             <div>
-              <label className="label">Probability (0–1)</label>
+              <label className="label">Probability (0-1)</label>
               <input
                 type="number"
-                min={0} max={1} step={0.01}
-                className="input font-mono"
+                min={0}
+                max={1}
+                step={0.01}
+                className="input field-surface font-mono"
                 value={probability}
                 onChange={e => setProbability(e.target.value)}
               />
@@ -113,54 +108,50 @@ export default function ExplainPage() {
         )}
 
         {tab === 'evasion' && (
-          <div className="bg-warn/5 border border-warn/20 rounded-lg p-3 flex items-start gap-2">
-            <AlertOctagon size={14} className="text-warn mt-0.5 shrink-0" />
-            <p className="text-warn/80 text-xs leading-relaxed">
-              Evasion check detects obfuscation techniques spammers use to bypass filters — misspellings, Unicode tricks, unusual spacing, and more.
+          <div className="panel-surface flex items-start gap-2 rounded-lg border p-3">
+            <AlertOctagon size={14} className="mt-0.5 shrink-0 text-warn" />
+            <p className="text-xs leading-relaxed text-warn/80">
+              Evasion check detects obfuscation techniques spammers use to bypass filters: misspellings, unicode tricks, unusual spacing, and more.
             </p>
           </div>
         )}
 
-        <button
-          onClick={handleSubmit}
-          disabled={loading || !text.trim()}
-          className="btn-primary flex items-center gap-2"
-        >
+        <button onClick={handleSubmit} disabled={loading || !text.trim()} className="btn-primary flex items-center gap-2">
           <Brain size={14} />
           {loading ? 'Analyzing with Groq...' : tab === 'explain' ? 'Explain Prediction' : 'Check for Evasion'}
         </button>
       </div>
 
-      {error && <div className="card border-red-500/20 text-danger text-sm font-mono">{error}</div>}
+      {error && <div className="card border-red-500/20 text-sm font-mono text-danger">{error}</div>}
 
-      {/* Explain result */}
       {result && tab === 'explain' && <ExplainCard data={result} />}
 
-      {/* Evasion result */}
       {result && tab === 'evasion' && !result.error && (
-        <div className="card animate-slide-up space-y-4">
-          <div className="flex items-center gap-3 mb-2">
+        <div className="card card-surface animate-slide-up space-y-4">
+          <div className="mb-2 flex items-center gap-3">
             <Shield size={16} className={result.evasion_risk === 'High' ? 'text-danger' : result.evasion_risk === 'Medium' ? 'text-warn' : 'text-success'} />
-            <span className="font-display font-semibold">Evasion Analysis</span>
-            <span className={`ml-auto text-xs font-mono px-2 py-0.5 rounded-full border ${
-              result.evasion_risk === 'High' ? 'bg-red-500/10 text-danger border-red-500/20' :
-              result.evasion_risk === 'Medium' ? 'bg-warn/10 text-warn border-warn/20' :
-              'bg-green-500/10 text-success border-green-500/20'
+            <span className="explain-title text-xl">Evasion Analysis</span>
+            <span className={`ml-auto rounded-full border px-2 py-0.5 text-xs font-mono ${
+              result.evasion_risk === 'High'
+                ? 'border-red-500/20 bg-red-500/10 text-danger'
+                : result.evasion_risk === 'Medium'
+                  ? 'border-warn/20 bg-warn/10 text-warn'
+                  : 'border-green-500/20 bg-green-500/10 text-success'
             }`}>
               {result.evasion_risk} Risk
             </span>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            <div className="bg-bg rounded-lg p-3 border border-border">
+            <div className="subcard-surface rounded-lg border p-3">
               <span className="label">Likely Spam</span>
-              <div className={`font-display font-bold text-lg ${result.is_likely_spam ? 'text-danger' : 'text-success'}`}>
+              <div className={`text-lg font-bold ${result.is_likely_spam ? 'text-danger' : 'text-success'}`}>
                 {result.is_likely_spam ? 'Yes' : 'No'}
               </div>
             </div>
-            <div className="bg-bg rounded-lg p-3 border border-border">
+            <div className="subcard-surface rounded-lg border p-3">
               <span className="label">Action</span>
-              <div className="text-text text-sm font-mono">{result.recommended_action || 'N/A'}</div>
+              <div className="explain-strong text-sm font-mono">{result.recommended_action || 'N/A'}</div>
             </div>
           </div>
 
@@ -168,8 +159,8 @@ export default function ExplainPage() {
             <div>
               <span className="label">Evasion Techniques</span>
               <div className="flex flex-wrap gap-2">
-                {result.evasion_techniques.map((t, i) => (
-                  <span key={i} className="badge-spam">{t}</span>
+                {result.evasion_techniques.map((technique, index) => (
+                  <span key={index} className="badge-spam">{technique}</span>
                 ))}
               </div>
             </div>
@@ -179,9 +170,9 @@ export default function ExplainPage() {
             <div>
               <span className="label">Red Flags</span>
               <ul className="space-y-1">
-                {result.red_flags.map((f, i) => (
-                  <li key={i} className="text-sm text-text-dim flex items-start gap-2">
-                    <span className="text-danger font-mono text-xs mt-0.5">!</span>{f}
+                {result.red_flags.map((flag, index) => (
+                  <li key={index} className="flex items-start gap-2 text-sm text-text-dim">
+                    <span className="mt-0.5 text-xs font-mono text-danger">!</span>{flag}
                   </li>
                 ))}
               </ul>
@@ -189,9 +180,9 @@ export default function ExplainPage() {
           )}
 
           {result.reasoning && (
-            <div className="bg-bg rounded-lg p-3 border border-border">
+            <div className="subcard-surface rounded-lg border p-3">
               <span className="label">Reasoning</span>
-              <p className="text-text-dim text-sm leading-relaxed">{result.reasoning}</p>
+              <p className="explain-body text-sm leading-relaxed">{result.reasoning}</p>
             </div>
           )}
         </div>
